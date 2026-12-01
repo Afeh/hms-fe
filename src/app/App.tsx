@@ -16,6 +16,8 @@ const PatientVitalsTab = lazy(() => import("@/features/patients/PatientVitalsTab
 const PatientAttachmentsTab = lazy(() => import("@/features/patients/PatientAttachmentsTab"));
 const VisitDetailPage = lazy(() => import("@/features/visits/VisitDetailPage"));
 const CaptureLinkPage = lazy(() => import("@/features/attachments/CaptureLinkPage"));
+// Hidden platform console: no nav entry, reached only by knowing the URL.
+const PlatformConsolePage = lazy(() => import("@/features/platform/PlatformConsolePage"));
 
 export function App() {
   return (
@@ -23,6 +25,8 @@ export function App() {
       <Route path="/login" element={<LoginPage />} />
       {/* Tokenised, unauthenticated: opened by a phone from a QR code. */}
       <Route path="/capture/:token" element={<CaptureLinkPage />} />
+      {/* Platform realm: its own login and token, never the hospital session. */}
+      <Route path="/console" element={<PlatformConsolePage />} />
       <Route element={<RequireAuth />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />

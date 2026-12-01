@@ -67,6 +67,11 @@ export interface RequestOptions {
   signal?: AbortSignal;
   /** Skip the silent-refresh retry (used by auth endpoints themselves). */
   skipRefresh?: boolean;
+  /**
+   * Use this bearer token instead of the session token, and never refresh it.
+   * Used by the platform console, which lives in a separate token realm.
+   */
+  token?: string | null;
 }
 
 export interface ApiResult<T> {
@@ -143,7 +148,8 @@ async function parseBody(response: Response): Promise<unknown> {
 async function send<T>(path: string, options: RequestOptions): Promise<ApiResult<T>> {
   const { method = "GET", query, body, formData, headers = {}, signal } = options;
   const requestHeaders: Record<string, string> = { Accept: "application/json", ...headers };
-  if (accessToken) requestHeaders.Authorization = `Bearer ${accessToken}`;
+  const bearer = options.token === undefined ? accessToken : options.token;
+  if (bearer) requestHeaders.Authorization = `Bearer ${bearer}`;
   if (body !== undefined && !formData) requestHeaders["Content-Type"] = "application/json";
 
   let response: Response;
@@ -166,7 +172,10 @@ async function send<T>(path: string, options: RequestOptions): Promise<ApiResult
 
   const payload = await parseBody(response);
 
-  if (response.status === 401) {
+  // An explicit token belongs to another realm (the platform console), so a 401
+  // there must never refresh or clear the hospital session.
+  const usesSession = options.token === undefined;
+  if (response.status === 401 && usesSession) {
     if (!options.skipRefresh) {
       const token = await attemptRefresh();
       if (token) return send<T>(path, { ...options, skipRefresh: true });
