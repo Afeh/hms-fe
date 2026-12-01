@@ -1,5 +1,13 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CalendarDays, ShieldCheck, UserPlus, Users } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  ChevronRight,
+  ShieldCheck,
+  Stethoscope,
+  UserPlus,
+  Users,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,7 +16,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton";
 import { PageHeader } from "@/features/shell/AppShell";
 import { PatientAvatar } from "@/features/patients/PatientAvatar";
-import { usePatients } from "@/lib/api/queries";
+import { useOpenVisits, usePatients } from "@/lib/api/queries";
 import { useSession } from "@/lib/auth/SessionProvider";
 import { Can, usePermission } from "@/lib/permissions/Can";
 import { formatDate, formatRelative } from "@/lib/utils";
@@ -17,8 +25,11 @@ export default function DashboardPage() {
   const { session } = useSession();
   const { has } = usePermission();
   const canReadPatients = has("patient:read") || has("patient:read:all");
+  const canReadVisits = has("visit:read");
   const recent = usePatients({ limit: 5, sort: "-registration_date" });
   const patients = recent.data?.pages.flatMap((page) => page.patients) ?? [];
+  const openVisits = useOpenVisits(5, canReadVisits);
+  const visits = openVisits.data?.visits ?? [];
 
   const firstName = session?.user.name.given[0] ?? session?.user.display_name ?? "there";
   const greeting = greetingFor(new Date());
@@ -86,6 +97,103 @@ export default function DashboardPage() {
             {session?.user.mfa_enabled ? (
               <p className="mt-3 text-small text-muted">Multi-factor authentication is on.</p>
             ) : null}
+          </CardBody>
+        </Card>
+
+        <Card className="md:col-span-2 xl:col-span-12">
+          <CardHeader
+            title="Open visits"
+            subtitle="Patients with an encounter still in progress across this hospital"
+          />
+          <CardBody className="p-0 pb-2">
+            {!canReadVisits ? (
+              <EmptyState
+                title="Open visits are not in your access"
+                help="Ask a hospital administrator if your role should include the visit:read permission."
+              />
+            ) : openVisits.isPending ? (
+              <ul className="space-y-3 px-5 pb-3" aria-busy="true">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <li key={index} className="flex items-center gap-3">
+                    <Skeleton className="h-10 w-10 rounded-pill" />
+                    <SkeletonText lines={2} className="flex-1" />
+                  </li>
+                ))}
+              </ul>
+            ) : openVisits.isError ? (
+              <EmptyState
+                title="Open visits could not load"
+                help={
+                  openVisits.error instanceof Error
+                    ? openVisits.error.message
+                    : "Please try again."
+                }
+                action={
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void openVisits.refetch()}
+                  >
+                    Try again
+                  </Button>
+                }
+              />
+            ) : visits.length === 0 ? (
+              <EmptyState
+                icon={Stethoscope}
+                title="No open visits"
+                help="Visits opened from a patient record stay here until they are closed."
+                action={
+                  canReadPatients ? (
+                    <Button asChild variant="secondary">
+                      <Link to="/patients">Open a patient record</Link>
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-line">
+                {visits.map((visit) => {
+                  const patient = visit.patient ?? {
+                    _id: visit.patient_id,
+                    patient_number: "—",
+                    display_name: "Patient record unavailable",
+                    has_photo: false,
+                    photo_updated_at: null,
+                  };
+                  return (
+                    <li key={visit._id}>
+                      <Link
+                        to={`/visits/${visit._id}`}
+                        className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-surface-2"
+                      >
+                        <PatientAvatar patient={patient} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[0.9375rem] font-semibold text-ink">
+                            {patient.display_name}
+                          </p>
+                          <p className="truncate text-small font-normal text-muted">
+                            <span className="font-mono">{patient.patient_number}</span> ·{" "}
+                            <span className="capitalize">{visit.type}</span> visit ·{" "}
+                            {formatDate(visit.visit_date)}
+                            {visit.reason_for_visit ? ` · ${visit.reason_for_visit}` : ""}
+                          </p>
+                        </div>
+                        <div className="hidden max-w-[22ch] text-right sm:block">
+                          <p className="truncate text-small text-muted">
+                            {visit.attending_clinician.name}
+                          </p>
+                          <p className="text-micro normal-case tracking-normal text-faint">
+                            Opened {formatRelative(visit.visit_date)}
+                          </p>
+                        </div>
+                        <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-faint" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </CardBody>
         </Card>
 

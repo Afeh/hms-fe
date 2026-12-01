@@ -25,6 +25,7 @@ import type {
   Visit,
   VisitCreate,
   VisitListResponse,
+  VisitSummaryListResponse,
   VisitUpdate,
   Vitals,
   VitalsCreate,
@@ -41,6 +42,7 @@ export const queryKeys = {
   patient: (id: string) => ["patient", id] as const,
   patients: (filters: PatientListParams) => ["patients", filters] as const,
   visits: (patientId: string) => ["visits", patientId] as const,
+  openVisits: (limit: number) => ["visits", "open", limit] as const,
   visit: (id: string) => ["visit", id] as const,
   vitals: (patientId: string, visitId?: string | null) =>
     ["vitals", patientId, visitId ?? "all"] as const,
@@ -152,6 +154,18 @@ export function usePatientVisits(patientId: string) {
   });
 }
 
+export function useOpenVisits(limit = 5, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.openVisits(limit),
+    queryFn: () =>
+      visitsApi
+        .list({ status: "open", limit })
+        .then((r): VisitSummaryListResponse => r.data),
+    enabled,
+    staleTime: 30_000,
+  });
+}
+
 export function useVisit(visitId: string) {
   return useQuery({
     queryKey: queryKeys.visit(visitId),
@@ -167,6 +181,7 @@ export function useCreateVisit(patientId: string) {
   return useMutation({
     mutationFn: (body: VisitCreate) => visitsApi.create(patientId, body),
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["visits", "open"] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.visits(patientId) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.patient(patientId) });
       void queryClient.invalidateQueries({ queryKey: ["patients"] });
@@ -199,6 +214,7 @@ export function useCloseVisit(visitId: string) {
         entity: result.data.visit,
         etag: result.etag,
       });
+      void queryClient.invalidateQueries({ queryKey: ["visits", "open"] });
       void queryClient.invalidateQueries({ queryKey: queryKeys.visits(result.data.visit.patient_id) });
     },
   });

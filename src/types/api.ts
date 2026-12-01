@@ -165,6 +165,33 @@ export interface VisitListResponse {
   next_cursor?: string | null;
 }
 
+export interface VisitPatientRef {
+  _id: string;
+  patient_number: string;
+  display_name: string;
+  has_photo: boolean;
+  photo_updated_at?: string | null;
+}
+
+/** A hospital-wide visit row, including who the visit is for. */
+export interface VisitSummary {
+  _id: string;
+  patient_id: string;
+  patient?: VisitPatientRef | null;
+  type: string;
+  visit_date: string;
+  status: VisitStatus;
+  attending_clinician: ClinicianRef;
+  reason_for_visit?: string | null;
+  version: number;
+  created_at?: string | null;
+}
+
+export interface VisitSummaryListResponse {
+  visits: VisitSummary[];
+  next_cursor?: string | null;
+}
+
 export interface VisitCreate {
   type: string;
   visit_date?: string;

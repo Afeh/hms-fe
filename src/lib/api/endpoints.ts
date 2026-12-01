@@ -17,6 +17,8 @@ import type {
   Visit,
   VisitCreate,
   VisitListResponse,
+  VisitStatus,
+  VisitSummaryListResponse,
   VisitUpdate,
   Vitals,
   VitalsCreate,
@@ -84,6 +86,10 @@ export const patientsApi = {
 };
 
 export const visitsApi = {
+  list: (params: PageParams & { status?: VisitStatus }) =>
+    api.get<VisitSummaryListResponse>("/visits", {
+      query: { status: params.status ?? "open", limit: params.limit ?? 25, cursor: params.cursor },
+    }),
   listForPatient: (patientId: string, params: PageParams) =>
     api.get<VisitListResponse>(`/patients/${patientId}/visits`, {
       query: { limit: params.limit ?? 25, cursor: params.cursor },
