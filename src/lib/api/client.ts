@@ -4,9 +4,18 @@ const RAW_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "
 // Accept either the API origin or the full `/api/v1` base in the env var.
 const API_BASE = RAW_BASE.endsWith("/api/v1") ? RAW_BASE : `${RAW_BASE}/api/v1`;
 
+/**
+ * Result of a silent refresh: a new access token, an explicitly rejected
+ * session, or a failure that says nothing about the session (offline, 5xx).
+ */
+interface RefreshOutcome {
+  token: string | null;
+  rejected: boolean;
+}
+
 /** Access token lives in memory only (guide §12): never localStorage. */
 let accessToken: string | null = null;
-let refreshInFlight: Promise<string | null> | null = null;
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
 let onUnauthorized: (() => void) | null = null;
 
 export function setAccessToken(token: string | null): void {
@@ -98,27 +107,38 @@ function buildUrl(path: string, query?: RequestOptions["query"]): string {
   return search ? `${url}?${search}` : url;
 }
 
-async function attemptRefresh(): Promise<string | null> {
+async function attemptRefresh(): Promise<RefreshOutcome> {
   if (refreshInFlight) return refreshInFlight;
-  refreshInFlight = (async () => {
+  refreshInFlight = (async (): Promise<RefreshOutcome> => {
+    let response: Response;
     try {
-      const response = await fetch(`${API_BASE}/auth/refresh`, {
+      response = await fetch(`${API_BASE}/auth/refresh`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: "{}",
       });
-      if (!response.ok) return null;
+    } catch {
+      // Offline or a dropped connection is not a dead session.
+      return { token: null, rejected: false };
+    }
+    // Only the auth service saying no means the session is over.
+    if (response.status === 401 || response.status === 403) {
+      return { token: null, rejected: true };
+    }
+    if (!response.ok) return { token: null, rejected: false };
+    try {
       const payload = (await response.json()) as Envelope<{ access_token: string }>;
       const token = payload?.data?.access_token ?? null;
+      if (!token) return { token: null, rejected: false };
       accessToken = token;
-      return token;
+      return { token, rejected: false };
     } catch {
-      return null;
-    } finally {
-      refreshInFlight = null;
+      return { token: null, rejected: false };
     }
-  })();
+  })().finally(() => {
+    refreshInFlight = null;
+  });
   return refreshInFlight;
 }
 
@@ -176,12 +196,23 @@ async function send<T>(path: string, options: RequestOptions): Promise<ApiResult
   // there must never refresh or clear the hospital session.
   const usesSession = options.token === undefined;
   if (response.status === 401 && usesSession) {
+    const isAuthPath =
+      path.startsWith("/auth/login") || path.startsWith("/auth/refresh");
     if (!options.skipRefresh) {
-      const token = await attemptRefresh();
-      if (token) return send<T>(path, { ...options, skipRefresh: true });
+      const outcome = await attemptRefresh();
+      if (outcome.token) return send<T>(path, { ...options, skipRefresh: true });
+      // Keep the session when the renewal never reached the server; signing the
+      // user out here would lose their work on a flaky connection.
+      if (!outcome.rejected && !isAuthPath) {
+        throw new ApiError(
+          0,
+          "We could not renew your session. Check your connection and try again.",
+          "network_error",
+        );
+      }
     }
     // A failed login is a normal form error, not an expired session.
-    if (!path.startsWith("/auth/login") && !path.startsWith("/auth/refresh")) {
+    if (!isAuthPath) {
       onUnauthorized?.();
     }
   }

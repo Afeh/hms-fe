@@ -119,13 +119,16 @@ export default function CaptureLinkPage() {
   };
 
   const addFiles = (files: FileList | null) => {
+    // Copy the selection first: resetting an input's value empties its live
+    // FileList, which the phone camera and gallery both hand us here.
+    const picked = files ? Array.from(files) : [];
     if (cameraRef.current) cameraRef.current.value = "";
     if (pickerRef.current) pickerRef.current.value = "";
-    if (!files || files.length === 0) return;
+    if (picked.length === 0) return;
 
     const problems: string[] = [];
     const accepted: QueueItem[] = [];
-    for (const file of Array.from(files)) {
+    for (const file of picked) {
       if (!file.type.startsWith("image/")) {
         problems.push(`${file.name}: choose an image file.`);
         continue;
