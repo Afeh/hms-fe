@@ -37,6 +37,18 @@ const schema = z
     dateOfBirth: z.string().min(1, "Choose a date of birth"),
     dobApproximate: z.boolean(),
     sex: z.enum(["male", "female", "other", "unknown"]),
+    maritalStatus: z.enum([
+      "",
+      "single",
+      "married",
+      "divorced",
+      "widowed",
+      "separated",
+      "other",
+    ]),
+    religion: z.string().trim().max(80).optional(),
+    stateOfOrigin: z.string().trim().max(100).optional(),
+    occupation: z.string().trim().max(100).optional(),
     phones: z.array(z.object({ value: z.string().trim() })).max(5),
     line1: optionalText,
     line2: optionalText,
@@ -50,6 +62,7 @@ const schema = z
           name: z.string().trim().max(150).optional(),
           relationship: z.string().trim().max(80).optional(),
           phone: z.string().trim().max(30).optional(),
+          address: z.string().trim().max(200).optional(),
         }),
       )
       .max(5),
@@ -400,6 +413,32 @@ export function PatientFormDrawer({
             </div>
           </section>
 
+          <section className="space-y-4">
+            <h3 className="text-micro text-faint">Background</h3>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Marital status" htmlFor="maritalStatus" error={errors.maritalStatus?.message}>
+                <Select id="maritalStatus" {...register("maritalStatus")}>
+                  <option value="">Not recorded</option>
+                  <option value="single">Single</option>
+                  <option value="married">Married</option>
+                  <option value="divorced">Divorced</option>
+                  <option value="widowed">Widowed</option>
+                  <option value="separated">Separated</option>
+                  <option value="other">Other</option>
+                </Select>
+              </Field>
+              <Field label="Religion" htmlFor="religion" error={errors.religion?.message}>
+                <Input id="religion" autoComplete="off" {...register("religion")} />
+              </Field>
+              <Field label="State of origin" htmlFor="stateOfOrigin" error={errors.stateOfOrigin?.message}>
+                <Input id="stateOfOrigin" autoComplete="off" {...register("stateOfOrigin")} />
+              </Field>
+              <Field label="Occupation" htmlFor="occupation" error={errors.occupation?.message}>
+                <Input id="occupation" autoComplete="off" {...register("occupation")} />
+              </Field>
+            </div>
+          </section>
+
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-micro text-faint">Phone numbers</h3>
@@ -472,7 +511,9 @@ export function PatientFormDrawer({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => nextOfKin.append({ name: "", relationship: "", phone: "" })}
+                  onClick={() =>
+                    nextOfKin.append({ name: "", relationship: "", phone: "", address: "" })
+                  }
                   leadingIcon={<Plus className="h-3.5 w-3.5" />}
                 >
                   Add
@@ -493,6 +534,9 @@ export function PatientFormDrawer({
                   </Field>
                   <Field label="Phone" htmlFor={`nok-phone-${index}`} className="sm:col-span-2">
                     <Input id={`nok-phone-${index}`} inputMode="tel" {...register(`nextOfKin.${index}.phone` as const)} />
+                  </Field>
+                  <Field label="Address" htmlFor={`nok-address-${index}`} className="sm:col-span-2">
+                    <Input id={`nok-address-${index}`} autoComplete="off" {...register(`nextOfKin.${index}.address` as const)} />
                   </Field>
                 </div>
                 <div className="mt-2 flex justify-end">
@@ -560,6 +604,10 @@ function buildDefaults(patient?: Patient): FormValues {
     dateOfBirth: patient?.date_of_birth ?? "",
     dobApproximate: patient?.dob_approximate ?? false,
     sex: (patient?.sex ?? "unknown") as FormValues["sex"],
+    maritalStatus: (patient?.marital_status ?? "") as FormValues["maritalStatus"],
+    religion: patient?.religion ?? "",
+    stateOfOrigin: patient?.state_of_origin ?? "",
+    occupation: patient?.occupation ?? "",
     phones: patient?.phones?.length ? patient.phones.map((value) => ({ value })) : [],
     line1: patient?.address?.line1 ?? "",
     line2: patient?.address?.line2 ?? "",
@@ -573,6 +621,7 @@ function buildDefaults(patient?: Patient): FormValues {
             name: contact.name,
             relationship: contact.relationship ?? "",
             phone: contact.phone ?? "",
+            address: contact.address ?? "",
           }))
         : [],
     payerName: patient?.payer?.name ?? "",
@@ -615,6 +664,7 @@ function nextOfKinPayload(values: FormValues) {
       name: contact.name!.trim(),
       relationship: contact.relationship || null,
       phone: contact.phone || null,
+      address: contact.address || null,
     }));
 }
 
@@ -632,6 +682,10 @@ function toCreatePayload(values: FormValues): PatientCreate {
     date_of_birth: values.dateOfBirth,
     dob_approximate: values.dobApproximate,
     sex: values.sex as PatientSex,
+    marital_status: values.maritalStatus || null,
+    religion: values.religion || null,
+    state_of_origin: values.stateOfOrigin || null,
+    occupation: values.occupation || null,
     phones: phonePayload(values),
     address: addressPayload(values),
     next_of_kin: nextOfKinPayload(values),
@@ -648,6 +702,10 @@ function toUpdatePayload(values: FormValues): PatientUpdate {
       family: values.family.trim(),
       other: values.otherName || null,
     },
+    marital_status: values.maritalStatus || null,
+    religion: values.religion || null,
+    state_of_origin: values.stateOfOrigin || null,
+    occupation: values.occupation || null,
     phones: phonePayload(values),
     address: addressPayload(values),
     next_of_kin: nextOfKinPayload(values),

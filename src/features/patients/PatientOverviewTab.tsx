@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { usePatient, usePatientVisits, usePatientVitals } from "@/lib/api/queries";
 import { Can } from "@/lib/permissions/Can";
-import { formatDate, formatDateTime, sexLabel } from "@/lib/utils";
+import { formatDate, formatDateTime, sexLabel, titleCase } from "@/lib/utils";
 import type { Vitals } from "@/types/api";
 
 export default function PatientOverviewTab() {
@@ -36,6 +36,12 @@ export default function PatientOverviewTab() {
           </Row>
           <Row label="Age">{patient.age_years} years</Row>
           <Row label="Sex">{sexLabel(patient.sex)}</Row>
+          <Row label="Marital status">
+            {patient.marital_status ? titleCase(patient.marital_status) : "—"}
+          </Row>
+          <Row label="Religion">{patient.religion || "—"}</Row>
+          <Row label="State of origin">{patient.state_of_origin || "—"}</Row>
+          <Row label="Occupation">{patient.occupation || "—"}</Row>
           <Row label="Registered">{formatDate(patient.registration_date)}</Row>
           <Row label="Patient number">
             <span className="font-mono">{patient.patient_number}</span>
@@ -87,6 +93,9 @@ export default function PatientOverviewTab() {
                   </p>
                   {contact.phone ? (
                     <p className="mt-0.5 font-mono text-small text-muted">{contact.phone}</p>
+                  ) : null}
+                  {contact.address ? (
+                    <p className="mt-0.5 text-small text-muted">{contact.address}</p>
                   ) : null}
                 </li>
               ))}

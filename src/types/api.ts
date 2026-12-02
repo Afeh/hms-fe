@@ -25,6 +25,13 @@ export interface ErrorData {
 }
 
 export type PatientSex = "male" | "female" | "other" | "unknown";
+export type PatientMaritalStatus =
+  | "single"
+  | "married"
+  | "divorced"
+  | "widowed"
+  | "separated"
+  | "other";
 export type PatientStatus = "active" | "inactive" | "deceased";
 export type VisitStatus = "open" | "closed" | "cancelled";
 export type VitalsStatus = "active" | "entered_in_error";
@@ -62,6 +69,7 @@ export interface NextOfKin {
   name: string;
   relationship?: string | null;
   phone?: string | null;
+  address?: string | null;
 }
 
 export interface Payer {
@@ -79,6 +87,10 @@ export interface Patient {
   date_of_birth: string;
   dob_approximate: boolean;
   sex: PatientSex;
+  marital_status?: PatientMaritalStatus | null;
+  religion?: string | null;
+  state_of_origin?: string | null;
+  occupation?: string | null;
   phones: string[];
   address?: PatientAddress | null;
   next_of_kin: NextOfKin[];
@@ -122,6 +134,10 @@ export interface PatientCreate {
   date_of_birth: string;
   dob_approximate?: boolean;
   sex?: PatientSex;
+  marital_status?: PatientMaritalStatus | null;
+  religion?: string | null;
+  state_of_origin?: string | null;
+  occupation?: string | null;
   phones?: string[];
   address?: PatientAddress | null;
   next_of_kin?: NextOfKin[];
@@ -132,6 +148,10 @@ export interface PatientCreate {
 
 export interface PatientUpdate {
   name?: PatientName;
+  marital_status?: PatientMaritalStatus | null;
+  religion?: string | null;
+  state_of_origin?: string | null;
+  occupation?: string | null;
   phones?: string[];
   address?: PatientAddress | null;
   next_of_kin?: NextOfKin[] | null;

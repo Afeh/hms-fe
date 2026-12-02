@@ -36,18 +36,9 @@ export default function PatientListPage() {
   const [status, setStatus] = React.useState<string | null>(null);
   const [density, setDensity] = React.useState<Density>("comfortable");
 
-  const query = usePatients({ limit: 25, status, sort: "-registration_date" });
+  const needle = debouncedSearch.trim();
+  const query = usePatients({ limit: 25, status, q: needle || null, sort: "-registration_date" });
   const loaded = query.data?.pages.flatMap((page) => page.patients) ?? [];
-
-  const needle = debouncedSearch.trim().toLowerCase();
-  const filtered = needle
-    ? loaded.filter(
-        (patient) =>
-          patient.display_name.toLowerCase().includes(needle) ||
-          patient.patient_number.toLowerCase().includes(needle) ||
-          patient.phones.some((phone) => phone.includes(needle)),
-      )
-    : loaded;
 
   const createOpen = params.get("new") === "1";
   const setCreateOpen = (open: boolean) => {
@@ -92,8 +83,8 @@ export default function PatientListPage() {
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search name, patient number or phone"
-            aria-label="Search loaded patients"
+            placeholder="Search name, number, phone, religion, origin…"
+            aria-label="Search patients"
             className="pl-9 pr-10"
           />
           {search ? (
@@ -146,13 +137,6 @@ export default function PatientListPage() {
         </div>
       </div>
 
-      {needle ? (
-        <p className="mb-3 text-small text-muted">
-          Filtering the {loaded.length} loaded record{loaded.length === 1 ? "" : "s"}. Load more to
-          widen the search.
-        </p>
-      ) : null}
-
       <Card className="overflow-hidden">
         {query.isPending ? (
           <ListSkeleton />
@@ -166,13 +150,13 @@ export default function PatientListPage() {
               </Button>
             }
           />
-        ) : filtered.length === 0 ? (
+        ) : loaded.length === 0 ? (
           <EmptyState
             icon={Users}
             title={needle || status ? "No patients match" : "No patients yet"}
             help={
               needle || status
-                ? "Try a different search or status filter, or load more records."
+                ? "Try a different search term or status filter."
                 : "Register the first patient to start the directory."
             }
             action={
@@ -214,7 +198,7 @@ export default function PatientListPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map((patient) => (
+                  {loaded.map((patient) => (
                     <tr
                       key={patient._id}
                       className="border-b border-line/70 transition-colors last:border-0 hover:bg-surface-2"
@@ -283,7 +267,7 @@ export default function PatientListPage() {
 
             {/* Mobile stacked cards */}
             <ul className="divide-y divide-line md:hidden">
-              {filtered.map((patient) => (
+              {loaded.map((patient) => (
                 <li key={patient._id}>
                   <Link
                     to={`/patients/${patient._id}`}

@@ -32,6 +32,7 @@ export interface PageParams {
 
 export interface PatientListParams extends PageParams {
   status?: string | null;
+  q?: string | null;
   registered_from?: string | null;
   registered_to?: string | null;
   sort?: "registration_date" | "-registration_date" | "name" | "-name";
@@ -59,6 +60,7 @@ export const patientsApi = {
     api.get<PatientListResponse>("/patients", {
       query: {
         status: params.status,
+        q: params.q,
         registered_from: params.registered_from,
         registered_to: params.registered_to,
         sort: params.sort,

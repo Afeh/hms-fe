@@ -72,6 +72,8 @@ export function usePatients(filters: PatientListParams) {
     queryFn: ({ pageParam }) => patientsApi.list({ ...filters, cursor: pageParam }).then((r) => r.data),
     initialPageParam: null,
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
+    // Keep the current rows on screen while a new search term is fetching.
+    placeholderData: (previous) => previous,
   });
 }
 
