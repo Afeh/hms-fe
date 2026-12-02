@@ -72,8 +72,8 @@ app origin (`/api/v1`). If the API moves to another host, update the rewrite des
 - **Vitals** — record against an open visit, handle the backend's `409 vitals_confirmation_required`
   warning flow, mark entered in error with a reason.
 - **Images** — drag-and-drop upload with client-side type/size checks, progress and retry;
-  responsive gallery, lightbox with keyboard navigation, and a one-shot presigned URL refresh on
-  image load failure.
+  responsive gallery, lightbox with keyboard navigation, one-shot presigned URL refresh on image
+  load failure, and delete-with-confirmation inside the viewer.
 
 ## Contract notes
 

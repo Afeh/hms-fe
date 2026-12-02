@@ -8,7 +8,12 @@ import { EmptyState, ForbiddenState } from "@/components/ui/empty-state";
 import { Select } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AttachmentGallery } from "@/features/attachments/AttachmentGallery";
-import { useAttachmentRefresh, usePatientVisits, useVisitAttachments } from "@/lib/api/queries";
+import {
+  useAttachmentRefresh,
+  useDeleteAttachment,
+  usePatientVisits,
+  useVisitAttachments,
+} from "@/lib/api/queries";
 import { usePermission } from "@/lib/permissions/Can";
 import { ApiError } from "@/lib/api/client";
 import { formatDate } from "@/lib/utils";
@@ -26,6 +31,7 @@ export default function PatientAttachmentsTab() {
 
   const attachmentsQuery = useVisitAttachments(visitId, has("document:read"));
   const refreshUrl = useAttachmentRefresh(visitId);
+  const deleteAttachment = useDeleteAttachment(visitId);
   const attachments = attachmentsQuery.data?.pages.flatMap((page) => page.attachments) ?? [];
 
   if (!has("document:read")) {
@@ -102,7 +108,17 @@ export default function PatientAttachmentsTab() {
             />
           ) : (
             <>
-              <AttachmentGallery attachments={attachments} onRefreshUrl={refreshUrl} />
+              <AttachmentGallery
+                attachments={attachments}
+                onRefreshUrl={refreshUrl}
+                onDelete={
+                  has("document:capture")
+                    ? async (attachment) => {
+                        await deleteAttachment.mutateAsync({ attachmentId: attachment._id });
+                      }
+                    : undefined
+                }
+              />
               {attachmentsQuery.hasNextPage ? (
                 <div className="mt-4 flex justify-center">
                   <Button

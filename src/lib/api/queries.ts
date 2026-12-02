@@ -303,6 +303,31 @@ export function useUploadAttachment(visitId: string) {
   });
 }
 
+export function useDeleteAttachment(visitId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { attachmentId: string }) =>
+      attachmentsApi.remove(visitId, input.attachmentId),
+    onSuccess: (_result, input) => {
+      queryClient.setQueryData<InfiniteData<AttachmentListResponse>>(
+        queryKeys.attachments(visitId),
+        (current) => {
+          if (!current) return current;
+          return {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              attachments: page.attachments.filter(
+                (item) => item._id !== input.attachmentId,
+              ),
+            })),
+          };
+        },
+      );
+    },
+  });
+}
+
 export function useAttachmentRefresh(visitId: string) {
   const queryClient = useQueryClient();
   return async (attachment: Attachment): Promise<string | null> => {

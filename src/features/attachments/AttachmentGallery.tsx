@@ -1,18 +1,24 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { ChevronLeft, ChevronRight, ImageOff, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff, Trash2, X } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { useToast } from "@/components/ui/toast";
+import { messageOf } from "@/lib/api/client";
 import { cn, formatDateTime, isHttpUrl } from "@/lib/utils";
 import type { Attachment } from "@/types/api";
 
 export function AttachmentGallery({
   attachments,
   onRefreshUrl,
+  onDelete,
 }: {
   attachments: Attachment[];
   onRefreshUrl: (attachment: Attachment) => Promise<string | null>;
+  /** Omit to hide the delete action (callers without `document:capture`). */
+  onDelete?: (attachment: Attachment) => Promise<void>;
 }) {
   const [openIndex, setOpenIndex] = React.useState<number | null>(null);
 
@@ -51,6 +57,7 @@ export function AttachmentGallery({
         index={openIndex}
         onIndexChange={setOpenIndex}
         onRefreshUrl={onRefreshUrl}
+        onDelete={onDelete}
       />
     </>
   );
@@ -124,20 +131,41 @@ function Lightbox({
   index,
   onIndexChange,
   onRefreshUrl,
+  onDelete,
 }: {
   attachments: Attachment[];
   index: number | null;
   onIndexChange: (index: number | null) => void;
   onRefreshUrl: (attachment: Attachment) => Promise<string | null>;
+  onDelete?: (attachment: Attachment) => Promise<void>;
 }) {
+  const toast = useToast();
   const current = index !== null ? attachments[index] : undefined;
   const [src, setSrc] = React.useState<string | null>(null);
+  const [confirming, setConfirming] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
   const refreshed = React.useRef(false);
 
   React.useEffect(() => {
     refreshed.current = false;
+    setConfirming(false);
     setSrc(current && isHttpUrl(current.download_url) ? current.download_url : null);
   }, [current]);
+
+  const remove = async () => {
+    if (!onDelete || !current) return;
+    setDeleting(true);
+    try {
+      await onDelete(current);
+      toast.success("Image deleted", "It no longer appears on this visit.");
+      setConfirming(false);
+      onIndexChange(null);
+    } catch (error) {
+      toast.error("Image not deleted", messageOf(error, "The image could not be deleted."));
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   if (index === null || !current) return null;
 
@@ -171,11 +199,22 @@ function Lightbox({
             <p className="font-mono text-small tabular">
               {index + 1} / {attachments.length}
             </p>
-            <DialogPrimitive.Close asChild>
-              <IconButton label="Close viewer" className="h-11 w-11 text-white hover:bg-white/10 hover:text-white">
-                <X aria-hidden className="h-5 w-5" />
-              </IconButton>
-            </DialogPrimitive.Close>
+            <div className="flex items-center gap-1">
+              {onDelete ? (
+                <IconButton
+                  label="Delete this image"
+                  onClick={() => setConfirming(true)}
+                  className="h-11 w-11 text-white hover:bg-white/10 hover:text-white"
+                >
+                  <Trash2 aria-hidden className="h-5 w-5" />
+                </IconButton>
+              ) : null}
+              <DialogPrimitive.Close asChild>
+                <IconButton label="Close viewer" className="h-11 w-11 text-white hover:bg-white/10 hover:text-white">
+                  <X aria-hidden className="h-5 w-5" />
+                </IconButton>
+              </DialogPrimitive.Close>
+            </div>
           </div>
 
           <div className="flex min-h-0 flex-1 items-center justify-center gap-2 sm:gap-4">
@@ -226,6 +265,22 @@ function Lightbox({
           </p>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
+
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={(open) => !deleting && setConfirming(open)}
+        tone="danger"
+        title="Delete this image?"
+        description={
+          <>
+            <span className="font-medium text-ink">{current.filename}</span> will be removed from
+            this visit and its stored copy deleted. This cannot be undone.
+          </>
+        }
+        confirmLabel="Delete image"
+        loading={deleting}
+        onConfirm={() => void remove()}
+      />
     </DialogPrimitive.Root>
   );
 }

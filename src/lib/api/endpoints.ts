@@ -138,6 +138,10 @@ export const attachmentsApi = {
   },
   downloadUrl: (visitId: string, attachmentId: string) =>
     api.get<{ download: DownloadUrl }>(`/visits/${visitId}/attachments/${attachmentId}/url`),
+  remove: (visitId: string, attachmentId: string) =>
+    api.request<{ deleted: boolean }>(`/visits/${visitId}/attachments/${attachmentId}`, {
+      method: "DELETE",
+    }),
   createCaptureSession: (visitId: string) =>
     api.post<{ session: CaptureSession }>(`/visits/${visitId}/capture-sessions`),
   revokeCaptureSession: (visitId: string, sessionId: string) =>

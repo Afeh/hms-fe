@@ -20,6 +20,7 @@ import { PageHeader } from "@/features/shell/AppShell";
 import {
   useAttachmentRefresh,
   useCloseVisit,
+  useDeleteAttachment,
   usePatient,
   useVisit,
   useVisitAttachments,
@@ -38,6 +39,7 @@ export default function VisitDetailPage() {
   const attachmentsQuery = useVisitAttachments(visitId, has("document:read"));
   const attachments = attachmentsQuery.data?.pages.flatMap((page) => page.attachments) ?? [];
   const refreshUrl = useAttachmentRefresh(visitId);
+  const deleteAttachment = useDeleteAttachment(visitId);
 
   const closeVisit = useCloseVisit(visitId);
   const [editOpen, setEditOpen] = React.useState(false);
@@ -280,7 +282,19 @@ export default function VisitDetailPage() {
                 </div>
               ) : (
                 <>
-                  <AttachmentGallery attachments={attachments} onRefreshUrl={refreshUrl} />
+                  <AttachmentGallery
+                    attachments={attachments}
+                    onRefreshUrl={refreshUrl}
+                    onDelete={
+                      has("document:capture")
+                        ? async (attachment) => {
+                            await deleteAttachment.mutateAsync({
+                              attachmentId: attachment._id,
+                            });
+                          }
+                        : undefined
+                    }
+                  />
                   {attachmentsQuery.hasNextPage ? (
                     <Button
                       variant="secondary"
