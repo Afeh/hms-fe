@@ -4,6 +4,26 @@ const RAW_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "
 // Accept either the API origin or the full `/api/v1` base in the env var.
 const API_BASE = RAW_BASE.endsWith("/api/v1") ? RAW_BASE : `${RAW_BASE}/api/v1`;
 
+const RAW_AUTH_BASE = ((import.meta.env.VITE_AUTH_BASE_URL as string | undefined) ?? "").replace(
+  /\/$/,
+  "",
+);
+/**
+ * Auth calls belong on the app's own origin (`/api/v1`, proxied to the API) so the
+ * refresh cookie is set first-party. Browsers discard `Set-Cookie` from a response on
+ * another site, which silently breaks every session that outlives the in-memory token.
+ * Other calls keep using `API_BASE` so large uploads go straight to the API.
+ */
+const AUTH_BASE = !RAW_AUTH_BASE
+  ? "/api/v1"
+  : RAW_AUTH_BASE.endsWith("/api/v1")
+    ? RAW_AUTH_BASE
+    : `${RAW_AUTH_BASE}/api/v1`;
+
+function isAuthPath(path: string): boolean {
+  return path.startsWith("/auth/");
+}
+
 /**
  * Result of a silent refresh: a new access token, an explicitly rejected
  * session, or a failure that says nothing about the session (offline, 5xx).
@@ -95,7 +115,7 @@ export function apiUrl(path: string, query?: RequestOptions["query"]): string {
 }
 
 function buildUrl(path: string, query?: RequestOptions["query"]): string {
-  const url = `${API_BASE}${path}`;
+  const url = `${isAuthPath(path) ? AUTH_BASE : API_BASE}${path}`;
   if (!query) return url;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -112,7 +132,7 @@ async function attemptRefresh(): Promise<RefreshOutcome> {
   refreshInFlight = (async (): Promise<RefreshOutcome> => {
     let response: Response;
     try {
-      response = await fetch(`${API_BASE}/auth/refresh`, {
+      response = await fetch(`${AUTH_BASE}/auth/refresh`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -196,14 +216,14 @@ async function send<T>(path: string, options: RequestOptions): Promise<ApiResult
   // there must never refresh or clear the hospital session.
   const usesSession = options.token === undefined;
   if (response.status === 401 && usesSession) {
-    const isAuthPath =
+    const isLoginOrRefresh =
       path.startsWith("/auth/login") || path.startsWith("/auth/refresh");
     if (!options.skipRefresh) {
       const outcome = await attemptRefresh();
       if (outcome.token) return send<T>(path, { ...options, skipRefresh: true });
       // Keep the session when the renewal never reached the server; signing the
       // user out here would lose their work on a flaky connection.
-      if (!outcome.rejected && !isAuthPath) {
+      if (!outcome.rejected && !isLoginOrRefresh) {
         throw new ApiError(
           0,
           "We could not renew your session. Check your connection and try again.",
@@ -212,7 +232,7 @@ async function send<T>(path: string, options: RequestOptions): Promise<ApiResult
       }
     }
     // A failed login is a normal form error, not an expired session.
-    if (!isAuthPath) {
+    if (!isLoginOrRefresh) {
       onUnauthorized?.();
     }
   }

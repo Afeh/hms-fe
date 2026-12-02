@@ -43,6 +43,19 @@ Seeded demo identities (from the backend handover):
 # VITE_PROXY_TARGET=http://127.0.0.1:8000
 ```
 
+## Deploying
+
+Auth calls (`/api/v1/auth/*`) must be **first-party**, because browsers discard cookies set by a
+response from another site. The API (`hms-be.fastapicloud.dev`) and the app (`*.vercel.app`) are
+different sites, so `vercel.json` rewrites that one path prefix to the API. Everything else still
+uses `VITE_API_BASE_URL` directly, which keeps large attachment uploads off Vercel's request-body
+limit.
+
+`VITE_API_BASE_URL` is therefore still required in the Vercel project
+(`https://hms-be.fastapicloud.dev/api/v1`). `VITE_AUTH_BASE_URL` stays unset: auth defaults to the
+app origin (`/api/v1`). If the API moves to another host, update the rewrite destination in
+`vercel.json` as well.
+
 ## What is implemented
 
 - **Design foundation** — light/dark/system themes persisted in `localStorage`, tokens, typography,
