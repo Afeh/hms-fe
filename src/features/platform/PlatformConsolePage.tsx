@@ -1,7 +1,8 @@
 import * as React from "react";
-import { Building2, LogOut, Plus, ShieldCheck, Users } from "lucide-react";
+import { Building2, LogOut, Plus, ShieldCheck, Trash2, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { Field, FormError, Input, Select } from "@/components/ui/input";
 import { messageOf } from "@/lib/api/client";
 import {
@@ -406,6 +407,8 @@ function StaffPanel({ tenant }: { tenant: PlatformTenant }) {
   const [roles, setRoles] = React.useState<PlatformRole[]>([]);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [removing, setRemoving] = React.useState<PlatformStaff | null>(null);
+  const [removeBusy, setRemoveBusy] = React.useState(false);
   const [form, setForm] = React.useState({
     email: "",
     given: "",
@@ -464,6 +467,21 @@ function StaffPanel({ tenant }: { tenant: PlatformTenant }) {
     }
   }
 
+  async function removeMember() {
+    if (!removing) return;
+    setRemoveBusy(true);
+    setError(null);
+    try {
+      await platformApi.removeStaff(tenant.id, removing.id);
+      setRemoving(null);
+      await load();
+    } catch (cause) {
+      setError(messageOf(cause, "We could not remove that staff member."));
+    } finally {
+      setRemoveBusy(false);
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <FormError message={error} />
@@ -483,6 +501,17 @@ function StaffPanel({ tenant }: { tenant: PlatformTenant }) {
               <span className="ml-auto shrink-0 rounded-pill border border-line px-2 py-0.5 text-small text-muted">
                 {member.role_keys.join(", ") || "no role"}
               </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0 text-danger"
+                aria-label={`Remove ${platformPersonName(member.name)}`}
+                disabled={busy || removeBusy}
+                onClick={() => setRemoving(member)}
+              >
+                <Trash2 aria-hidden className="mr-1.5 h-4 w-4" />
+                Remove
+              </Button>
             </div>
           ))
         )}
@@ -548,6 +577,25 @@ function StaffPanel({ tenant }: { tenant: PlatformTenant }) {
           </Button>
         </div>
       </form>
+
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => !removeBusy && !open && setRemoving(null)}
+        tone="danger"
+        title="Remove this staff member?"
+        description={
+          <>
+            <span className="font-medium text-ink">
+              {removing ? platformPersonName(removing.name) : ""}
+            </span>{" "}
+            will lose access to {tenant.name} immediately and be signed out everywhere. Their
+            records stay in the hospital&apos;s history.
+          </>
+        }
+        confirmLabel="Remove staff member"
+        loading={removeBusy}
+        onConfirm={() => void removeMember()}
+      />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { Avatar } from "@/components/ui/avatar";
-import { patientsApi } from "@/lib/api/endpoints";
+import { patientPhotoUrl } from "@/lib/api/patientPhoto";
 import { cn } from "@/lib/utils";
 import type { Patient } from "@/types/api";
 
@@ -26,18 +26,29 @@ export function PatientAvatar({
   ring?: boolean;
   className?: string;
 }) {
-  const [failed, setFailed] = React.useState(false);
-  const src = patientsApi.photoUrl(patient);
+  const { _id, display_name, has_photo, photo_updated_at } = patient;
+  const [src, setSrc] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    setFailed(false);
-  }, [src]);
+    if (!has_photo) {
+      setSrc(null);
+      return;
+    }
+    let current = true;
+    setSrc(null);
+    void patientPhotoUrl({ _id, photo_updated_at }).then((url) => {
+      if (current) setSrc(url);
+    });
+    return () => {
+      current = false;
+    };
+  }, [_id, has_photo, photo_updated_at]);
 
-  if (!patient.has_photo || failed) {
+  if (!has_photo || !src) {
     return (
       <Avatar
-        name={patient.display_name}
-        seed={patient._id}
+        name={display_name}
+        seed={_id}
         size={size}
         ring={ring}
         className={className}
@@ -50,9 +61,7 @@ export function PatientAvatar({
       src={src}
       alt=""
       aria-hidden="true"
-      loading="lazy"
       decoding="async"
-      onError={() => setFailed(true)}
       className={cn(
         "inline-block shrink-0 select-none rounded-pill border border-line bg-surface-2 object-cover",
         SIZES[size],

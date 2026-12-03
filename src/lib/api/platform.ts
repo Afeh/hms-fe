@@ -138,6 +138,12 @@ export const platformApi = {
       body,
       requestOptions(),
     ),
+
+  removeStaff: (tenantId: string, userId: string) =>
+    api.request<{ staff: PlatformStaff }>(
+      `/platform/tenants/${tenantId}/staff/${userId}`,
+      { ...requestOptions(), method: "DELETE" },
+    ),
 };
 
 export function platformPersonName(name: PlatformName): string {

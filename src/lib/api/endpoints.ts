@@ -1,4 +1,4 @@
-import { api, apiUrl, ifMatch, type ApiResult } from "./client";
+import { api, ifMatch, type ApiResult } from "./client";
 import type {
   Attachment,
   AttachmentListResponse,
@@ -88,9 +88,6 @@ export const patientsApi = {
   },
   deletePhoto: (patientId: string) =>
     api.request<{ patient: Patient }>(`/patients/${patientId}/photo`, { method: "DELETE" }),
-  /** Authenticated URL for a patient's photo; the version busts the browser cache. */
-  photoUrl: (patient: Pick<Patient, "_id" | "photo_updated_at">) =>
-    apiUrl(`/patients/${patient._id}/photo`, { v: patient.photo_updated_at ?? undefined }),
 };
 
 export const visitsApi = {

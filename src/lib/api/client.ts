@@ -185,7 +185,8 @@ async function parseBody(response: Response): Promise<unknown> {
   return text ? { message: text } : null;
 }
 
-async function send<T>(path: string, options: RequestOptions): Promise<ApiResult<T>> {
+/** Send an authenticated request: bearer header, one silent refresh on `401`. */
+async function authorizedFetch(path: string, options: RequestOptions): Promise<Response> {
   const { method = "GET", query, body, formData, headers = {}, signal } = options;
   const requestHeaders: Record<string, string> = { Accept: "application/json", ...headers };
   const bearer = options.token === undefined ? accessToken : options.token;
@@ -210,8 +211,6 @@ async function send<T>(path: string, options: RequestOptions): Promise<ApiResult
     );
   }
 
-  const payload = await parseBody(response);
-
   // An explicit token belongs to another realm (the platform console), so a 401
   // there must never refresh or clear the hospital session.
   const usesSession = options.token === undefined;
@@ -220,7 +219,7 @@ async function send<T>(path: string, options: RequestOptions): Promise<ApiResult
       path.startsWith("/auth/login") || path.startsWith("/auth/refresh");
     if (!options.skipRefresh) {
       const outcome = await attemptRefresh();
-      if (outcome.token) return send<T>(path, { ...options, skipRefresh: true });
+      if (outcome.token) return authorizedFetch(path, { ...options, skipRefresh: true });
       // Keep the session when the renewal never reached the server; signing the
       // user out here would lose their work on a flaky connection.
       if (!outcome.rejected && !isLoginOrRefresh) {
@@ -237,20 +236,31 @@ async function send<T>(path: string, options: RequestOptions): Promise<ApiResult
     }
   }
 
+  return response;
+}
+
+function errorFromResponse(response: Response, payload: unknown): ApiError {
+  const envelope = isEnvelope(payload) ? payload : null;
+  const data = (envelope?.data ?? {}) as ErrorData;
+  const messageFromText =
+    !envelope && payload && typeof payload === "object" && "message" in payload
+      ? String((payload as { message?: unknown }).message ?? "")
+      : "";
+  return new ApiError(
+    response.status,
+    envelope?.message || messageFromText || fallbackMessage(response.status),
+    typeof data.code === "string" ? data.code : "request_failed",
+    Array.isArray(data.errors) ? (data.errors as ErrorDetail[]) : [],
+    data,
+  );
+}
+
+async function send<T>(path: string, options: RequestOptions): Promise<ApiResult<T>> {
+  const response = await authorizedFetch(path, options);
+  const payload = await parseBody(response);
+
   if (!response.ok || (isEnvelope(payload) && payload.status === "error")) {
-    const envelope = isEnvelope(payload) ? payload : null;
-    const data = (envelope?.data ?? {}) as ErrorData;
-    const messageFromText =
-      !envelope && payload && typeof payload === "object" && "message" in payload
-        ? String((payload as { message?: unknown }).message ?? "")
-        : "";
-    throw new ApiError(
-      response.status,
-      envelope?.message || messageFromText || fallbackMessage(response.status),
-      typeof data.code === "string" ? data.code : "request_failed",
-      Array.isArray(data.errors) ? (data.errors as ErrorDetail[]) : [],
-      data,
-    );
+    throw errorFromResponse(response, payload);
   }
 
   const data = isEnvelope(payload) ? (payload.data as T) : (payload as T);
@@ -260,6 +270,20 @@ async function send<T>(path: string, options: RequestOptions): Promise<ApiResult
     status: response.status,
     etag: response.headers.get("ETag"),
   };
+}
+
+/**
+ * Fetch a binary resource (an image) with the session bearer token and return an
+ * object URL. A browser cannot attach `Authorization` to an `<img>` request, so an
+ * authenticated image has to be fetched and swapped in rather than pointed at.
+ */
+export async function fetchObjectUrl(
+  path: string,
+  query?: RequestOptions["query"],
+): Promise<string> {
+  const response = await authorizedFetch(path, { query, headers: { Accept: "image/*" } });
+  if (!response.ok) throw errorFromResponse(response, await parseBody(response));
+  return URL.createObjectURL(await response.blob());
 }
 
 function fallbackMessage(status: number): string {
