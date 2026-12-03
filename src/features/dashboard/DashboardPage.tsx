@@ -56,20 +56,6 @@ export default function DashboardPage() {
                   Register a patient, open a visit, or record vitals against an open visit.
                 </p>
               </div>
-              {canReadPatients ? (
-                <div className="rounded-md border border-line bg-surface px-4 py-3 text-right">
-                  <p className="text-micro text-faint">Patients</p>
-                  {recent.isPending ? (
-                    <Skeleton className="ml-auto mt-1 h-7 w-16" />
-                  ) : recent.isError ? (
-                    <p className="mt-0.5 text-h3 text-muted">—</p>
-                  ) : (
-                    <p className="mt-0.5 font-mono text-h2 tabular text-ink">
-                      {(totalPatients ?? 0).toLocaleString()}
-                    </p>
-                  )}
-                </div>
-              ) : null}
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <Can permission="patient:create">
