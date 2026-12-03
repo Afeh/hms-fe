@@ -26,7 +26,7 @@ export default function DashboardPage() {
   const { has } = usePermission();
   const canReadPatients = has("patient:read") || has("patient:read:all");
   const canReadVisits = has("visit:read");
-  const recent = usePatients({ limit: 5, sort: "-registration_date" });
+  const recent = usePatients({ limit: 5, sort: "-registration_date" }, canReadPatients);
   const patients = recent.data?.pages.flatMap((page) => page.patients) ?? [];
   const openVisits = useOpenVisits(5, canReadVisits);
   const visits = openVisits.data?.visits ?? [];

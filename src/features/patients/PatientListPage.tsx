@@ -29,6 +29,7 @@ type Density = "comfortable" | "compact";
 export default function PatientListPage() {
   const { has } = usePermission();
   const canRead = has("patient:read") || has("patient:read:all");
+  const canCreate = has("patient:create");
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = React.useState("");
@@ -37,7 +38,10 @@ export default function PatientListPage() {
   const [density, setDensity] = React.useState<Density>("comfortable");
 
   const needle = debouncedSearch.trim();
-  const query = usePatients({ limit: 25, status, q: needle || null, sort: "-registration_date" });
+  const query = usePatients(
+    { limit: 25, status, q: needle || null, sort: "-registration_date" },
+    canRead,
+  );
   const loaded = query.data?.pages.flatMap((page) => page.patients) ?? [];
   const total = query.data?.pages[0]?.total;
 
@@ -52,8 +56,35 @@ export default function PatientListPage() {
   if (!canRead) {
     return (
       <>
-        <PageHeader title="Patients" />
-        <ForbiddenState help="Viewing the patient directory needs the patient:read permission." />
+        <PageHeader
+          title="Patients"
+          actions={
+            canCreate ? (
+              <Button
+                onClick={() => setCreateOpen(true)}
+                leadingIcon={<UserPlus className="h-4 w-4" />}
+              >
+                New patient
+              </Button>
+            ) : null
+          }
+        />
+        {canCreate ? (
+          <EmptyState
+            icon={Users}
+            title="Patient directory is not in your access"
+            help="You can register patients, but viewing the directory requires the patient:read permission."
+          />
+        ) : (
+          <ForbiddenState help="Viewing the patient directory needs the patient:read permission." />
+        )}
+        {canCreate ? (
+          <PatientFormDrawer
+            open={createOpen}
+            onOpenChange={setCreateOpen}
+            onCreated={() => navigate("/dashboard")}
+          />
+        ) : null}
       </>
     );
   }

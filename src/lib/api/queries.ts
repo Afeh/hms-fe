@@ -60,7 +60,7 @@ export function useTenantConfig(enabled: boolean) {
   });
 }
 
-export function usePatients(filters: PatientListParams) {
+export function usePatients(filters: PatientListParams, enabled = true) {
   return useInfiniteQuery<
     PatientListResponse,
     Error,
@@ -72,6 +72,7 @@ export function usePatients(filters: PatientListParams) {
     queryFn: ({ pageParam }) => patientsApi.list({ ...filters, cursor: pageParam }).then((r) => r.data),
     initialPageParam: null,
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
+    enabled,
     // Keep the current rows on screen while a new search term is fetching.
     placeholderData: (previous) => previous,
   });
