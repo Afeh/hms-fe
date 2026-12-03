@@ -61,7 +61,8 @@ app origin (`/api/v1`). If the API moves to another host, update the rewrite des
 - **Design foundation** — light/dark/system themes persisted in `localStorage`, tokens, typography,
   skeletons, reduced-motion support, responsive shell (264px sidebar → 76px rail → mobile tabs).
 - **Auth** — cookie-based login with credentials included, access token kept in memory only,
-  silent refresh-and-retry once on `401`, `GET /auth/me` session bootstrap, intended-URL redirect.
+  silent refresh-and-retry once on `401`, `GET /auth/me` session bootstrap, intended-URL redirect,
+  and an in-app password change (account menu) that signs every device out.
 - **Permissions** — `usePermission`, `<Can>` (hide) and `GatedButton` (disabled with an explanation).
 - **Dashboard** — greeting, tenant context, roles/permissions, recent registrations, shortcuts.
 - **Patients** — cursor-paged directory with status filters, client-side search over loaded pages,

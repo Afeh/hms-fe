@@ -28,6 +28,7 @@ export default function DashboardPage() {
   const canReadVisits = has("visit:read");
   const recent = usePatients({ limit: 5, sort: "-registration_date" });
   const patients = recent.data?.pages.flatMap((page) => page.patients) ?? [];
+  const totalPatients = recent.data?.pages[0]?.total;
   const openVisits = useOpenVisits(5, canReadVisits);
   const visits = openVisits.data?.visits ?? [];
 
@@ -44,13 +45,31 @@ export default function DashboardPage() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-12 xl:gap-5">
         <Card className="gradient-soft md:col-span-2 xl:col-span-7">
           <CardBody className="p-5 sm:p-6">
-            <p className="text-micro text-brand-700">Today</p>
-            <h2 className="mt-2 max-w-[30ch] text-h2 text-ink">
-              Keep the clinical day moving.
-            </h2>
-            <p className="mt-1.5 max-w-[52ch] text-[0.9375rem] text-muted">
-              Register a patient, open a visit, or record vitals against an open visit.
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-micro text-brand-700">Today</p>
+                <h2 className="mt-2 max-w-[30ch] text-h2 text-ink">
+                  Keep the clinical day moving.
+                </h2>
+                <p className="mt-1.5 max-w-[52ch] text-[0.9375rem] text-muted">
+                  Register a patient, open a visit, or record vitals against an open visit.
+                </p>
+              </div>
+              {canReadPatients ? (
+                <div className="rounded-md border border-line bg-surface px-4 py-3 text-right">
+                  <p className="text-micro text-faint">Patients</p>
+                  {recent.isPending ? (
+                    <Skeleton className="ml-auto mt-1 h-7 w-16" />
+                  ) : recent.isError ? (
+                    <p className="mt-0.5 text-h3 text-muted">—</p>
+                  ) : (
+                    <p className="mt-0.5 font-mono text-h2 tabular text-ink">
+                      {(totalPatients ?? 0).toLocaleString()}
+                    </p>
+                  )}
+                </div>
+              ) : null}
+            </div>
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <Can permission="patient:create">
                 <Button asChild leadingIcon={<UserPlus className="h-4 w-4" />}>

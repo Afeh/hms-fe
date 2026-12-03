@@ -28,6 +28,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = React.useState(false);
 
   const next = safeNext(params.get("next"));
+  const passwordChanged = params.get("changed") === "1";
 
   React.useEffect(() => {
     document.title = "Sign in · HMS";
@@ -117,6 +118,15 @@ export default function LoginPage() {
           <p className="mt-1.5 text-[0.9375rem] text-muted">
             Use your hospital account to continue.
           </p>
+
+          {passwordChanged ? (
+            <div
+              role="status"
+              className="mt-5 rounded-md border border-success/30 bg-success-soft px-3 py-2.5 text-small font-medium text-success"
+            >
+              Password changed. Sign in with your new password.
+            </div>
+          ) : null}
 
           <form onSubmit={onSubmit} noValidate className="mt-6 space-y-4" aria-describedby={serverError ? "login-error" : undefined}>
             <div id="login-error">

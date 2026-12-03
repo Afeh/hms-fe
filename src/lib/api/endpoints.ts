@@ -3,6 +3,7 @@ import type {
   Attachment,
   AttachmentListResponse,
   CaptureSession,
+  ChangePasswordResponse,
   DownloadUrl,
   LoginResponse,
   LogoutResponse,
@@ -46,6 +47,11 @@ export const authApi = {
       { skipRefresh: true },
     ),
   me: () => api.get<MeResponse>("/auth/me"),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    api.post<ChangePasswordResponse>("/auth/change-password", {
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
   logout: () => api.post<LogoutResponse>("/auth/logout", {}, { skipRefresh: true }),
   refresh: () => api.post<RefreshResponse>("/auth/refresh", {}, { skipRefresh: true }),
 };

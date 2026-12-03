@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { RequireAuth } from "./RequireAuth";
 
 // Route-level code splitting keeps the initial bundle to the shell and login.
+const ChangePasswordPage = lazy(() => import("@/features/auth/ChangePasswordPage"));
 const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
 const PatientListPage = lazy(() => import("@/features/patients/PatientListPage"));
 const PatientDetailLayout = lazy(() => import("@/features/patients/PatientDetailLayout"));
@@ -30,6 +31,7 @@ export function App() {
       <Route element={<RequireAuth />}>
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/account/password" element={<ChangePasswordPage />} />
         <Route path="/patients" element={<PatientListPage />} />
         <Route path="/patients/:patientId" element={<PatientDetailLayout />}>
           <Route index element={<PatientOverviewTab />} />

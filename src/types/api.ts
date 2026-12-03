@@ -127,6 +127,7 @@ export interface PatientListItem {
 export interface PatientListResponse {
   patients: PatientListItem[];
   next_cursor?: string | null;
+  total: number;
 }
 
 export interface PatientCreate {
@@ -380,6 +381,10 @@ export interface RefreshResponse {
 
 export interface LogoutResponse {
   signed_out: boolean;
+}
+
+export interface ChangePasswordResponse {
+  changed: boolean;
 }
 
 export interface TenantConfig {

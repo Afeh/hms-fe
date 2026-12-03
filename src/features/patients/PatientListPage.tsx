@@ -39,6 +39,7 @@ export default function PatientListPage() {
   const needle = debouncedSearch.trim();
   const query = usePatients({ limit: 25, status, q: needle || null, sort: "-registration_date" });
   const loaded = query.data?.pages.flatMap((page) => page.patients) ?? [];
+  const total = query.data?.pages[0]?.total;
 
   const createOpen = params.get("new") === "1";
   const setCreateOpen = (open: boolean) => {
@@ -62,9 +63,9 @@ export default function PatientListPage() {
       <PageHeader
         title="Patients"
         subtitle={
-          query.data
-            ? `${loaded.length}${query.hasNextPage ? "+" : ""} record${loaded.length === 1 ? "" : "s"} loaded`
-            : "Patient directory"
+          total === undefined
+            ? "Patient directory"
+            : `${total.toLocaleString()} patient${total === 1 ? "" : "s"}${needle || status ? " match your filters" : " in this hospital"} · ${loaded.length} loaded`
         }
         actions={
           <GatedButton

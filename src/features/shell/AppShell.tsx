@@ -2,6 +2,7 @@ import * as React from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   ChevronLeft,
+  KeyRound,
   LogOut,
   Monitor,
   Moon,
@@ -221,6 +222,10 @@ export function AppShell() {
                 <MenuItem onSelect={() => navigate("/dashboard")}>
                   <Monitor aria-hidden className="h-4 w-4" />
                   Dashboard
+                </MenuItem>
+                <MenuItem onSelect={() => navigate("/account/password")}>
+                  <KeyRound aria-hidden className="h-4 w-4" />
+                  Change password
                 </MenuItem>
                 <MenuItem destructive onSelect={() => void signOut()}>
                   <LogOut aria-hidden className="h-4 w-4" />

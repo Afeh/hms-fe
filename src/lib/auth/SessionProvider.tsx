@@ -21,6 +21,7 @@ interface SessionContextValue {
   session: Session | null;
   login: (email: string, password: string, deviceLabel?: string) => Promise<void>;
   logout: () => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   has: (permission: string) => boolean;
   hasAny: (permissions: string[]) => boolean;
 }
@@ -99,16 +100,27 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     }
   }, [clear]);
 
+  // The API revokes every session, including this one, and clears the cookies;
+  // dropping the local state keeps the two in step.
+  const changePassword = React.useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      await authApi.changePassword(currentPassword, newPassword);
+      clear();
+    },
+    [clear],
+  );
+
   const value = React.useMemo<SessionContextValue>(
     () => ({
       status,
       session,
       login,
       logout,
+      changePassword,
       has: (permission) => session?.permissionSet.has(permission) ?? false,
       hasAny: (permissions) => permissions.some((p) => session?.permissionSet.has(p) ?? false),
     }),
-    [status, session, login, logout],
+    [status, session, login, logout, changePassword],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
