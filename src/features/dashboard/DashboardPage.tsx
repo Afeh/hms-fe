@@ -28,7 +28,6 @@ export default function DashboardPage() {
   const canReadVisits = has("visit:read");
   const recent = usePatients({ limit: 5, sort: "-registration_date" });
   const patients = recent.data?.pages.flatMap((page) => page.patients) ?? [];
-  const totalPatients = recent.data?.pages[0]?.total;
   const openVisits = useOpenVisits(5, canReadVisits);
   const visits = openVisits.data?.visits ?? [];
 
