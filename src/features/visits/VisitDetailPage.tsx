@@ -22,6 +22,7 @@ import {
   useCloseVisit,
   useDeleteAttachment,
   usePatient,
+  useRotateAttachment,
   useVisit,
   useVisitAttachments,
 } from "@/lib/api/queries";
@@ -40,6 +41,7 @@ export default function VisitDetailPage() {
   const attachments = attachmentsQuery.data?.pages.flatMap((page) => page.attachments) ?? [];
   const refreshUrl = useAttachmentRefresh(visitId);
   const deleteAttachment = useDeleteAttachment(visitId);
+  const rotateAttachment = useRotateAttachment(visitId);
 
   const closeVisit = useCloseVisit(visitId);
   const [editOpen, setEditOpen] = React.useState(false);
@@ -290,6 +292,16 @@ export default function VisitDetailPage() {
                         ? async (attachment) => {
                             await deleteAttachment.mutateAsync({
                               attachmentId: attachment._id,
+                            });
+                          }
+                        : undefined
+                    }
+                    onRotate={
+                      has("document:capture")
+                        ? async (attachment, rotation) => {
+                            await rotateAttachment.mutateAsync({
+                              attachmentId: attachment._id,
+                              rotation,
                             });
                           }
                         : undefined

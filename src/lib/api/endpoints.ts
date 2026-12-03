@@ -144,6 +144,11 @@ export const attachmentsApi = {
   },
   downloadUrl: (visitId: string, attachmentId: string) =>
     api.get<{ download: DownloadUrl }>(`/visits/${visitId}/attachments/${attachmentId}/url`),
+  rotate: (visitId: string, attachmentId: string, rotation: number) =>
+    api.patch<{ attachment: Attachment }>(
+      `/visits/${visitId}/attachments/${attachmentId}`,
+      { rotation },
+    ),
   remove: (visitId: string, attachmentId: string) =>
     api.request<{ deleted: boolean }>(`/visits/${visitId}/attachments/${attachmentId}`, {
       method: "DELETE",

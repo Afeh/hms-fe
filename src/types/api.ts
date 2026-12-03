@@ -285,6 +285,8 @@ export interface Attachment {
   uploaded_at?: string | null;
   uploaded_by?: string | null;
   version: number;
+  /** Clockwise display rotation in degrees; the stored file is unchanged. */
+  rotation?: 0 | 90 | 180 | 270;
   created_at?: string | null;
 }
 

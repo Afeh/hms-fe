@@ -28,16 +28,18 @@ export default function DashboardPage() {
   const canReadVisits = has("visit:read");
   const recent = usePatients({ limit: 5, sort: "-registration_date" });
   const patients = recent.data?.pages.flatMap((page) => page.patients) ?? [];
+  const totalPatients = recent.data?.pages[0]?.total;
   const openVisits = useOpenVisits(5, canReadVisits);
   const visits = openVisits.data?.visits ?? [];
 
-  const firstName = session?.user.name.given[0] ?? session?.user.display_name ?? "there";
+  const displayName = session?.user.display_name?.trim();
+  const greetingName = displayName || session?.user.name.given[0]?.trim() || "there";
   const greeting = greetingFor(new Date());
 
   return (
     <>
       <PageHeader
-        title={`${greeting}, ${firstName}`}
+        title={`${greeting}, ${greetingName}`}
         subtitle={`${session?.tenant.name} · ${formatDate(new Date().toISOString())}`}
       />
 
@@ -54,6 +56,20 @@ export default function DashboardPage() {
                   Register a patient, open a visit, or record vitals against an open visit.
                 </p>
               </div>
+              {canReadPatients ? (
+                <div className="rounded-md border border-line bg-surface px-4 py-3 text-right">
+                  <p className="text-micro text-faint">Patients</p>
+                  {recent.isPending ? (
+                    <Skeleton className="ml-auto mt-1 h-7 w-16" />
+                  ) : recent.isError ? (
+                    <p className="mt-0.5 text-h3 text-muted">—</p>
+                  ) : (
+                    <p className="mt-0.5 font-mono text-h2 tabular text-ink">
+                      {(totalPatients ?? 0).toLocaleString()}
+                    </p>
+                  )}
+                </div>
+              ) : null}
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <Can permission="patient:create">

@@ -12,6 +12,7 @@ import {
   useAttachmentRefresh,
   useDeleteAttachment,
   usePatientVisits,
+  useRotateAttachment,
   useVisitAttachments,
 } from "@/lib/api/queries";
 import { usePermission } from "@/lib/permissions/Can";
@@ -32,6 +33,7 @@ export default function PatientAttachmentsTab() {
   const attachmentsQuery = useVisitAttachments(visitId, has("document:read"));
   const refreshUrl = useAttachmentRefresh(visitId);
   const deleteAttachment = useDeleteAttachment(visitId);
+  const rotateAttachment = useRotateAttachment(visitId);
   const attachments = attachmentsQuery.data?.pages.flatMap((page) => page.attachments) ?? [];
 
   if (!has("document:read")) {
@@ -115,6 +117,16 @@ export default function PatientAttachmentsTab() {
                   has("document:capture")
                     ? async (attachment) => {
                         await deleteAttachment.mutateAsync({ attachmentId: attachment._id });
+                      }
+                    : undefined
+                }
+                onRotate={
+                  has("document:capture")
+                    ? async (attachment, rotation) => {
+                        await rotateAttachment.mutateAsync({
+                          attachmentId: attachment._id,
+                          rotation,
+                        });
                       }
                     : undefined
                 }

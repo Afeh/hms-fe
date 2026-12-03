@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { ChevronLeft, ChevronRight, ImageOff, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff, RotateCcw, RotateCw, Trash2, X } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconButton } from "@/components/ui/button";
@@ -14,11 +14,14 @@ export function AttachmentGallery({
   attachments,
   onRefreshUrl,
   onDelete,
+  onRotate,
 }: {
   attachments: Attachment[];
   onRefreshUrl: (attachment: Attachment) => Promise<string | null>;
   /** Omit to hide the delete action (callers without `document:capture`). */
   onDelete?: (attachment: Attachment) => Promise<void>;
+  /** Omit to hide the rotate actions (callers without `document:capture`). */
+  onRotate?: (attachment: Attachment, rotation: number) => Promise<void>;
 }) {
   const [openIndex, setOpenIndex] = React.useState<number | null>(null);
 
@@ -58,6 +61,7 @@ export function AttachmentGallery({
         onIndexChange={setOpenIndex}
         onRefreshUrl={onRefreshUrl}
         onDelete={onDelete}
+        onRotate={onRotate}
       />
     </>
   );
@@ -117,8 +121,9 @@ function Thumbnail({
         if (fresh) setSrc(fresh);
         else setFailed(true);
       }}
+      style={{ transform: `rotate(${attachment.rotation ?? 0}deg)` }}
       className={cn(
-        "h-full w-full object-cover transition-[filter,opacity] duration-300",
+        "h-full w-full object-cover transition-[filter,opacity,transform] duration-300",
         loaded ? "opacity-100 blur-0" : "opacity-70 blur-sm",
         className,
       )}
@@ -132,18 +137,21 @@ function Lightbox({
   onIndexChange,
   onRefreshUrl,
   onDelete,
+  onRotate,
 }: {
   attachments: Attachment[];
   index: number | null;
   onIndexChange: (index: number | null) => void;
   onRefreshUrl: (attachment: Attachment) => Promise<string | null>;
   onDelete?: (attachment: Attachment) => Promise<void>;
+  onRotate?: (attachment: Attachment, rotation: number) => Promise<void>;
 }) {
   const toast = useToast();
   const current = index !== null ? attachments[index] : undefined;
   const [src, setSrc] = React.useState<string | null>(null);
   const [confirming, setConfirming] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
+  const [rotating, setRotating] = React.useState(false);
   const refreshed = React.useRef(false);
 
   React.useEffect(() => {
@@ -151,6 +159,19 @@ function Lightbox({
     setConfirming(false);
     setSrc(current && isHttpUrl(current.download_url) ? current.download_url : null);
   }, [current]);
+
+  const rotate = async (delta: number) => {
+    if (!onRotate || !current) return;
+    const next = (((current.rotation ?? 0) + delta) % 360 + 360) % 360;
+    setRotating(true);
+    try {
+      await onRotate(current, next);
+    } catch (error) {
+      toast.error("Image not rotated", messageOf(error, "The image orientation could not be saved."));
+    } finally {
+      setRotating(false);
+    }
+  };
 
   const remove = async () => {
     if (!onDelete || !current) return;
@@ -200,6 +221,26 @@ function Lightbox({
               {index + 1} / {attachments.length}
             </p>
             <div className="flex items-center gap-1">
+              {onRotate ? (
+                <>
+                  <IconButton
+                    label="Rotate image left"
+                    onClick={() => void rotate(-90)}
+                    disabled={rotating}
+                    className="h-11 w-11 text-white hover:bg-white/10 hover:text-white disabled:opacity-40"
+                  >
+                    <RotateCcw aria-hidden className="h-5 w-5" />
+                  </IconButton>
+                  <IconButton
+                    label="Rotate image right"
+                    onClick={() => void rotate(90)}
+                    disabled={rotating}
+                    className="h-11 w-11 text-white hover:bg-white/10 hover:text-white disabled:opacity-40"
+                  >
+                    <RotateCw aria-hidden className="h-5 w-5" />
+                  </IconButton>
+                </>
+              ) : null}
               {onDelete ? (
                 <IconButton
                   label="Delete this image"
@@ -240,8 +281,11 @@ function Lightbox({
                   const fresh = await onRefreshUrl(current);
                   setSrc(fresh);
                 }}
-                className="max-h-full min-h-0 max-w-full rounded-md object-contain shadow-3"
-                style={{ touchAction: "pinch-zoom" }}
+                className="max-h-full min-h-0 max-w-full rounded-md object-contain shadow-3 transition-transform duration-200"
+                style={{
+                  touchAction: "pinch-zoom",
+                  transform: `rotate(${current.rotation ?? 0}deg)`,
+                }}
               />
             ) : (
               <div className="flex flex-col items-center gap-2 rounded-md bg-white/5 px-6 py-10 text-white/80">

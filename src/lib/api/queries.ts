@@ -328,6 +328,32 @@ export function useDeleteAttachment(visitId: string) {
   });
 }
 
+export function useRotateAttachment(visitId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { attachmentId: string; rotation: number }) =>
+      attachmentsApi.rotate(visitId, input.attachmentId, input.rotation),
+    onSuccess: (result) => {
+      const updated = result.data.attachment;
+      queryClient.setQueryData<InfiniteData<AttachmentListResponse>>(
+        queryKeys.attachments(visitId),
+        (current) => {
+          if (!current) return current;
+          return {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              attachments: page.attachments.map((item) =>
+                item._id === updated._id ? updated : item,
+              ),
+            })),
+          };
+        },
+      );
+    },
+  });
+}
+
 export function useAttachmentRefresh(visitId: string) {
   const queryClient = useQueryClient();
   return async (attachment: Attachment): Promise<string | null> => {
